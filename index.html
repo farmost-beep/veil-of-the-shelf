@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>书架之幕 · 人类出版史的概率</title>
+<style>
+:root {
+  --bg: #0f0d10; --bg2: #17151a; --bg3: #201e25;
+  --text: #e2dcd3; --text2: #9c9488; --text3: #5c554a;
+  --accent: #c49a4a; --accent2: #e0b85a;
+  --border: #2a2428; --green: #22c55e; --red: #e34a4a;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { font-family:-apple-system,'Noto Sans SC','PingFang SC',sans-serif; background:var(--bg); color:var(--text); line-height:1.8; }
+
+.nav {
+  position:fixed; top:0; left:0; right:0; z-index:100;
+  background:rgba(15,13,16,0.9); backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border); display:flex; align-items:center;
+  height:48px; padding:0 24px;
+}
+.nav .brand { font-size:14px; font-weight:700; }
+.nav .brand span { color:var(--accent); }
+.nav .links { margin-left:auto; display:flex; gap:16px; }
+.nav .links a { font-size:12px; color:var(--text3); text-decoration:none; transition:color .15s; }
+.nav .links a:hover { color:var(--accent); }
+
+.section { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:60px 20px; position:relative; }
+
+#hero { flex-direction:column; text-align:center; background:linear-gradient(180deg, #0f0d10 0%, #1a1618 100%); }
+#hero::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 30%, rgba(196,154,74,0.06) 0%, transparent 60%); pointer-events:none; }
+.hero-content { max-width:720px; }
+.hero-tag { display:inline-block; font-size:11px; letter-spacing:4px; color:var(--accent); border:1px solid rgba(196,154,74,0.3); padding:5px 16px; border-radius:20px; margin-bottom:20px; }
+.hero-content h1 { font-size:clamp(30px,5vw,52px); font-weight:900; letter-spacing:-2px; line-height:1.15; margin-bottom:14px; }
+.hero-content h1 span { color:var(--accent); }
+.hero-content p { font-size:clamp(14px,2vw,18px); color:var(--text2); font-weight:300; max-width:600px; margin:0 auto 28px; }
+.hero-stats { display:flex; justify-content:center; gap:32px; margin-bottom:28px; flex-wrap:wrap; }
+.hero-stat { text-align:center; }
+.hero-stat .num { font-size:30px; font-weight:900; color:var(--accent); letter-spacing:-1px; }
+.hero-stat .label { font-size:12px; color:var(--text3); margin-top:4px; }
+
+.hero-cta { display:inline-block; padding:12px 36px; border-radius:40px; background:linear-gradient(135deg, var(--accent), #b08830); color:#fff; font-size:15px; font-weight:600; text-decoration:none; box-shadow:0 4px 20px rgba(196,154,74,0.3); transition:.2s; }
+.hero-cta:hover { transform:translateY(-2px); box-shadow:0 6px 30px rgba(196,154,74,0.4); }
+
+/* Timeline */
+#timeline-section { flex-direction:column; background:var(--bg2); }
+.timeline { max-width:800px; width:100%; }
+.era {
+  background:var(--bg3); border:1px solid var(--border); border-radius:10px;
+  padding:14px 18px; margin:8px 0; cursor:pointer; transition:.2s;
+}
+.era:hover { border-color:var(--accent); }
+.era .header { display:flex; justify-content:space-between; align-items:center; }
+.era .name { font-size:16px; font-weight:600; }
+.era .meta { font-size:12px; color:var(--text3); }
+.era .bar { height:6px; background:var(--bg); border-radius:3px; margin:8px 0 4px; overflow:hidden; }
+.era .bar-fill { height:100%; border-radius:3px; background:var(--accent); transition:width .3s; }
+
+/* Draw */
+#draw-section { flex-direction:column; text-align:center; }
+.draw-btn { display:inline-flex; align-items:center; gap:10px; padding:16px 44px; border:none; border-radius:50px; background:linear-gradient(135deg, var(--accent), #b08830); color:#fff; font-size:18px; font-weight:700; cursor:pointer; transition:.3s; font-family:inherit; box-shadow:0 6px 30px rgba(196,154,74,0.3); margin:16px 0; }
+.draw-btn:hover { transform:translateY(-3px); box-shadow:0 10px 40px rgba(196,154,74,0.4); }
+.draw-count { font-size:13px; color:var(--text3); margin-bottom:8px; }
+
+.book-card {
+  display:none; max-width:560px; margin:0 auto; background:var(--bg2);
+  border:1px solid var(--border); border-radius:14px; padding:28px; text-align:left;
+  animation:fadeSlideUp .5s ease;
+}
+.book-card.show { display:block; }
+@keyframes fadeSlideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+.book-card .era-tag { display:inline-block; font-size:10px; letter-spacing:2px; padding:3px 12px; border-radius:10px; margin-bottom:10px; }
+.book-card .title { font-size:24px; font-weight:700; margin-bottom:2px; }
+.book-card .author { font-size:14px; color:var(--text2); margin-bottom:4px; }
+.book-card .year { font-size:13px; color:var(--text3); margin-bottom:12px; }
+.book-card .stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+.book-card .stat-item { padding:10px; background:var(--bg3); border-radius:8px; }
+.book-card .stat-item .lbl { font-size:10px; color:var(--text3); }
+.book-card .stat-item .val { font-size:15px; font-weight:600; margin-top:2px; }
+.book-card .desc { font-size:14px; color:var(--text2); padding:12px 14px; background:var(--bg3); border-radius:8px; line-height:1.7; border-left:3px solid var(--accent); }
+
+/* Sources */
+#sources-section { background:var(--bg); flex-direction:column; text-align:left; }
+.sources-inner { max-width:700px; width:100%; }
+.sources-inner h2 { font-size:24px; font-weight:700; margin-bottom:6px; }
+.sources-inner p { font-size:14px; color:var(--text2); margin-bottom:16px; }
+.source-item { padding:10px 14px; background:var(--bg2); border:1px solid var(--border); border-radius:6px; margin:6px 0; font-size:13px; }
+
+.scroll-hint { position:absolute; bottom:24px; left:50%; transform:translateX(-50%); color:var(--text3); font-size:11px; letter-spacing:2px; animation:bounce 2s infinite; }
+@keyframes bounce { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(8px)} }
+
+@media (max-width:768px) {
+  .hero-stats { gap:16px; }
+  .hero-stat .num { font-size:22px; }
+  .book-card .stats { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="brand">▎书架之幕 · <span>书</span></div>
+  <div class="links"><a href="#timeline-section">时间线</a><a href="#draw-section">抽一本书</a><a href="#sources-section">来源</a></div>
+</nav>
+
+<section class="section" id="hero">
+  <div class="hero-content">
+    <div class="hero-tag">Veil of the Shelf</div>
+    <h1>如果从人类所有书中<span>随机抽一本</span><br>你会读到什么？</h1>
+    <p>从甲骨文到Kindle，从泥板到iPad。人类历史上出版过的每一本书都在这座书架上。闭上眼睛，随手抽一本——</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="num">~1.8亿</div><div class="label">人类出版过的书</div></div>
+      <div class="hero-stat"><div class="num">~82%</div><div class="label">你从未听说过</div></div>
+      <div class="hero-stat"><div class="num">~5500年</div><div class="label">书写的历史</div></div>
+    </div>
+    <a class="hero-cta" href="#draw-section">📖 抽一本书</a>
+  </div>
+  <div class="scroll-hint">↓ 向下滚动</div>
+</section>
+
+<section class="section" id="timeline-section">
+  <div style="max-width:800px;width:100%;">
+    <h2 style="font-size:clamp(22px,3.5vw,32px);font-weight:800;text-align:center;margin-bottom:6px;">出版史的时间线</h2>
+    <p style="font-size:14px;color:var(--text2);text-align:center;margin-bottom:20px;">每一格都是人类知识演进的里程碑</p>
+    <div class="timeline" id="timelineContainer"></div>
+  </div>
+</section>
+
+<section class="section" id="draw-section">
+  <div>
+    <h2 style="font-size:clamp(22px,3.5vw,32px);font-weight:800;margin-bottom:6px;">抽一本书</h2>
+    <p style="font-size:14px;color:var(--text2);margin-bottom:4px;">按出版量加权，随机从人类出版史中抽一本</p>
+    <div class="draw-count">已抽取 <strong id="drawNum">0</strong> 次</div>
+    <button class="draw-btn" onclick="drawBook()"><span>📖</span> 抽一本书</button>
+    <div class="book-card" id="bookCard">
+      <div class="era-tag" id="bookEra"></div>
+      <div class="title" id="bookTitle"></div>
+      <div class="author" id="bookAuthor"></div>
+      <div class="year" id="bookYear"></div>
+      <div class="stats">
+        <div class="stat-item"><div class="lbl">语言</div><div class="val" id="bookLang"></div></div>
+        <div class="stat-item"><div class="lbl">全球读者</div><div class="val" id="bookReaders"></div></div>
+        <div class="stat-item"><div class="lbl">你读过吗</div><div class="val" id="bookRead"></div></div>
+        <div class="stat-item"><div class="lbl">存世状态</div><div class="val" id="bookStatus"></div></div>
+      </div>
+      <div class="desc" id="bookDesc"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="sources-section">
+  <div class="sources-inner">
+    <h2>数据来源</h2>
+    <p>全球出版量估计、语言分布、读者数据综合自多个公开渠道</p>
+    <div class="source-item"><strong>全球出版总量</strong> — Google Books估计约1.3-2.1亿种，UNESCO统计约1.8亿</div>
+    <div class="source-item"><strong>各时期出版量</strong> — 印刷术前约3000万份手抄本（估计）；1500-1800年约20亿册；1800年后指数增长</div>
+    <div class="source-item"><strong>语言分布</strong> — UNESCO Index Translationum、维基百科各语言出版量统计</div>
+    <div class="source-item"><strong>失传率</strong> — 古典时期著作失传率约90%+，中世纪手抄本失传率约80%</div>
+    <div class="source-item" style="margin-top:12px;font-size:12px;color:var(--text3);">⚠️ 不确定性：人类出版物的精确数量无法统计（ISBN系统1970年才建立，此前出版量依赖估算）。各时期数据差异可达±30-50%。本书架不区分"书"与"小册子"，均计入。</div>
+  </div>
+</section>
+
+<script>
+// Publishing history eras
+const ERAS = [
+  { name:'上古时期', period:'~3500 BCE – 500 CE', books:3000, pct:0.002, color:'#6b4c3b',
+    desc:'泥板、莎草纸、竹简。亚述巴尼拔图书馆、亚历山大图书馆。人类最早的文字记录。' },
+  { name:'中世纪手抄本', period:'500 – 1450 CE', books:80000, pct:0.05, color:'#8b5a2b',
+    desc:'修道院抄经士。羊皮纸上的圣经、古兰经。一本书可能耗时一年抄写。' },
+  { name:'古登堡时代', period:'1450 – 1800 CE', books:2000000, pct:1.1, color:'#a67c52',
+    desc:'活字印刷革命。书从奢侈品变为商品。宗教改革、科学革命——印刷术推动了一切。' },
+  { name:'工业化出版', period:'1800 – 1900 CE', books:8000000, pct:4.5, color:'#c49a4a',
+    desc:'蒸汽印刷机、造纸机。书从几百页到上千页。小说繁荣——狄更斯、雨果、托尔斯泰。' },
+  { name:'大众出版时代', period:'1900 – 1970 CE', books:40000000, pct:22.2, color:'#d4a040',
+    desc:'平装书革命。ISBN系统建立。全球出版业成型，每年出版数十万种。' },
+  { name:'现代出版爆炸', period:'1970 – 2000 CE', books:60000000, pct:33.3, color:'#d4883a',
+    desc:'商业出版巅峰。连锁书店、畅销书榜单。出版从文化事业变为娱乐产业。' },
+  { name:'数字时代', period:'2000 CE – 至今', books:70000000, pct:38.8, color:'#8b7d6b',
+    desc:'自出版革命。Kindle、Audible、AI写作。每年新书超过200万种。' },
+];
+const TOTAL_BOOKS = ERAS.reduce((s,e)=>s+e.books, 0);
+const TOTAL_PCT = ERAS.reduce((s,e)=>s+e.pct, 0);
+
+// Book templates for each era
+const BOOK_TEMPLATES = {
+  '上古时期': {
+    langs:['苏美尔语','古埃及语','甲骨文','古希腊语','拉丁语','梵文'],
+    names:['吉尔伽美什史诗','亡灵书','易经','荷马史诗','吠陀经','论语','道德经','伊索寓言'],
+    readers:['~1万人','~5万人','~10万人','极少，只有学者能读到'],
+    status:['大部分已失传','仅存残片','完整保存','后世重新发现'],
+    descs:[
+      '写在泥板或竹简上的文字。每一份都是手工制作，没有"版本"的概念。能读到它的人，比今天一座小城的居民还少。',
+      '在漫长的岁月中被反复抄写、翻译、改编。原稿早已不存，但思想穿越了数千年。',
+      '这是一本你大概率不会读到的书——不是为了"读"而写的，而是为了记录、祭祀、统治。'
+    ]
+  },
+  '中世纪手抄本': {
+    langs:['拉丁语','希腊语','阿拉伯语','古法语','古英语','古汉语','波斯语'],
+    names:['圣经','古兰经','神学大全','马可·波罗游记','源氏物语','大宪章','一千零一夜','坎特伯雷故事集'],
+    readers:['~100人','~500人','~1000人','只有教士和贵族能读'],
+    status:['少数完整保存','大部分失传','珍藏在博物馆','修道院抄本形式存世'],
+    descs:[
+      '羊皮纸上用鹅毛笔蘸墨水抄写。插图是手绘的金箔装饰。一本书的价值抵得上一座农场。',
+      '在修道院的抄经室里，修士日复一日地抄写。有时他们会在页边画上小怪兽——千年后成为研究者的谜题。',
+      '这是一本大多数人"听"过但没"读"过的书——当时识字率不足5%。'
+    ]
+  },
+  '古登堡时代': {
+    langs:['拉丁语','德语','英语','法语','意大利语','西班牙语','汉语','日语'],
+    names:['天体运行论','堂吉诃德','莎士比亚全集','随笔集(蒙田)','君王论','百科全书(狄德罗)','红楼梦','格列佛游记'],
+    readers:['~5000人','~2万人','~10万人','中产阶级开始阅读'],
+    status:['部分存世','稀有版本','图书馆收藏','数字化保存'],
+    descs:[
+      '古登堡的印刷机让书的价格降到原来的1/3。到1500年，欧洲已有超过2000万册印刷书在流通。',
+      '这本书出版时，有人为之欢呼，有人想把它烧掉——它改变了人们对世界的理解方式。',
+      '对识字的人来说，这本书的价格相当于今天的几百元。不算便宜，但普通人省一省也买得起。'
+    ]
+  },
+  '工业化出版': {
+    langs:['英语','法语','德语','俄语','汉语','日语','意大利语','西班牙语'],
+    names:['双城记','战争与和平','罪与罚','红与黑','悲惨世界','白鲸','呼啸山庄','傲慢与偏见','物种起源','资本论'],
+    readers:['~50万人','~200万人','~500万人','大众读者'],
+    status:['持续再版','经典地位','部分绝版','数字化保存'],
+    descs:[
+      '蒸汽印刷机每小时印2000页。造纸机取代了手工造纸。书成为大众消费品。',
+      '这本小说最初以连载形式发表。人们在码头边等着下一期——就像今天追剧。',
+      '这本书出版后引发巨大争议。有人称它为杰作，有人指责它伤风败俗。今天它是学校必读书目。'
+    ]
+  },
+  '大众出版时代': {
+    langs:['英语','汉语','俄语','西班牙语','德语','法语','日语','阿拉伯语'],
+    names:['百年孤独','1984','麦田里的守望者','老人与海','魔戒','小王子','局外人','了不起的盖茨比','存在与虚无','第二性'],
+    readers:['~1000万人','~5000万人','~1亿人','全球畅销书'],
+    status:['持续再版','翻译成数十种语言','经典地位'],
+    descs:[
+      '平装书让它变得如此便宜——比一张电影票还便宜。全球数以百万计的人读过它。',
+      '这本书在出版时被一些国家禁止。但这反而让人们更想读它。',
+      '从首印5000册到全球销量破亿——这本书的旅程，是20世纪出版业的缩影。'
+    ]
+  },
+  '现代出版爆炸': {
+    langs:['英语','汉语','西班牙语','日语','德语','法语','俄语','葡萄牙语'],
+    names:['哈利·波特','达芬奇密码','追风筝的人','时间简史','苏菲的世界','挪威的森林','百年孤独(再版)','三体'],
+    readers:['~1亿人','~5亿人','全球超级畅销书'],
+    status:['持续热销','翻译数十种语言','改编电影'],
+    descs:[
+      '这本书你可能在书店的显眼位置见过。全球卖出数亿册，被翻译成数十种语言。',
+      '这是一本"现象级"畅销书。地铁上、咖啡店里、机场——到处都有人捧着它。',
+      '从最初的几千册首印到全球爆款——作者可能自己也没料到。'
+    ]
+  },
+  '数字时代': {
+    langs:['英语','汉语','西班牙语','阿拉伯语','日语','德语','法语','葡萄牙语'],
+    names:['原子习惯','你当像鸟飞往你的山','人类简史','Educated','无声告白','正常人','午夜图书馆','克拉拉与太阳'],
+    readers:['~1000万人','~1亿人','有声书+电子书+实体书并行'],
+    status:['在版','有声书版','Kindle版','社交媒体热议'],
+    descs:[
+      '这本书你可以花30秒在Kindle上买到，花10分钟听有声书样章——出版从未如此便捷。',
+      '在一秒钟内上架数百万本书的数字时代，这本书脱颖而出，成为少数被"看见"的幸运儿。',
+      '今天每年有超过200万种新书出版。你抽到的这本，是世界书架上最新添的一层。'
+    ]
+  }
+};
+
+// Language distribution (realistic proportions)
+const LANG_WEIGHTS = {
+  '英语': 35, '汉语': 18, '西班牙语': 8, '日语': 6, '德语': 6,
+  '法语': 5, '俄语': 5, '葡萄牙语': 3, '阿拉伯语': 3, '意大利语': 3, '其他': 8
+};
+const LANGS = Object.keys(LANG_WEIGHTS);
+const LANG_W = Object.values(LANG_WEIGHTS);
+
+function weightedPick(items, weights) {
+  const total = weights.reduce((s,w)=>s+w,0);
+  let r = Math.random()*total, cum = 0;
+  for(let i=0;i<items.length;i++) { cum+=weights[i]; if(r<=cum) return items[i]; }
+  return items[items.length-1];
+}
+
+let drawCount = 0;
+
+function drawBook() {
+  // Pick era weighted by book count
+  const eraPool = ERAS.map(e => ({ era: e, w: e.books }));
+  const totalW = eraPool.reduce((s, e) => s + e.w, 0);
+  let r = Math.random() * totalW, cum = 0;
+  let pickedEra = eraPool[eraPool.length - 1].era;
+  for (const e of eraPool) { cum += e.w; if (r <= cum) { pickedEra = e.era; break; } }
+
+  const templates = BOOK_TEMPLATES[pickedEra.name];
+  if (!templates) return;
+
+  const bookName = templates.names[Math.floor(Math.random() * templates.names.length)];
+  const lang = weightedPick(LANGS, LANG_W);
+  const readerDesc = templates.readers[Math.floor(Math.random() * templates.readers.length)];
+  const status = templates.status[Math.floor(Math.random() * templates.status.length)];
+  const desc = templates.descs[Math.floor(Math.random() * templates.descs.length)];
+  const readStatus = Math.random() < 0.05 ? '✅ 你可能听说过' : '❌ 从未读过';
+
+  // Generate a plausible year
+  let yearStr;
+  switch(pickedEra.name) {
+    case '上古时期': yearStr = `~${Math.floor(Math.random()*3000+1000)} BCE`; break;
+    case '中世纪手抄本': yearStr = `${Math.floor(Math.random()*700+600)} CE`; break;
+    case '古登堡时代': yearStr = `${Math.floor(Math.random()*300+1450)}`; break;
+    case '工业化出版': yearStr = `${Math.floor(Math.random()*80+1820)}`; break;
+    case '大众出版时代': yearStr = `${Math.floor(Math.random()*60+1910)}`; break;
+    case '现代出版爆炸': yearStr = `${Math.floor(Math.random()*25+1970)}`; break;
+    case '数字时代': yearStr = `${Math.floor(Math.random()*20+2005)}`; break;
+    default: yearStr = '未知';
+  }
+
+  const eraColors = { '上古时期':'#6b4c3b', '中世纪手抄本':'#8b5a2b', '古登堡时代':'#a67c52', '工业化出版':'#c49a4a', '大众出版时代':'#d4a040', '现代出版爆炸':'#d4883a', '数字时代':'#8b7d6b' };
+
+  document.getElementById('bookEra').style.cssText = `background:${eraColors[pickedEra.name]}33;color:${eraColors[pickedEra.name]};display:inline-block;font-size:10px;letter-spacing:2px;padding:3px 12px;border-radius:10px;margin-bottom:10px;`;
+  document.getElementById('bookEra').textContent = pickedEra.name;
+  document.getElementById('bookTitle').textContent = bookName;
+  document.getElementById('bookAuthor').textContent = `匿名 · ${lang}语`;
+  document.getElementById('bookYear').textContent = yearStr;
+  document.getElementById('bookLang').textContent = lang + '语';
+  document.getElementById('bookReaders').textContent = readerDesc;
+  document.getElementById('bookRead').textContent = readStatus;
+  document.getElementById('bookStatus').textContent = status;
+  document.getElementById('bookDesc').textContent = desc;
+
+  drawCount++;
+  document.getElementById('drawNum').textContent = drawCount;
+  const card = document.getElementById('bookCard');
+  card.classList.remove('show');
+  void card.offsetWidth;
+  card.classList.add('show');
+}
+
+// Render timeline
+function renderTimeline() {
+  const container = document.getElementById('timelineContainer');
+  container.innerHTML = ERAS.map((e, i) => {
+    const pct = (e.books / TOTAL_BOOKS * 100).toFixed(1);
+    return `<div class="era" onclick="document.getElementById('draw-section').scrollIntoView({behavior:'smooth'});">
+      <div class="header">
+        <span class="name" style="color:${e.color}">${e.name}</span>
+        <span class="meta">${e.period} · ~${(e.books/10000).toFixed(0)}万种 · ${pct}%</span>
+      </div>
+      <div class="bar"><div class="bar-fill" style="width:${pct}%;background:${e.color}"></div></div>
+      <div style="font-size:12px;color:var(--text3)">${e.desc}</div>
+    </div>`;
+  }).join('');
+}
+
+renderTimeline();
+</script>
+</body>
+</html>
